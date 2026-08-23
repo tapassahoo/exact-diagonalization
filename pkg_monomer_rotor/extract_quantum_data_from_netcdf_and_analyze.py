@@ -54,7 +54,7 @@ def get_temperature_list(grid="default"):
 		])
 
 	if grid == "angular_distribution":
-		return np.array([1.0, 100.0])
+		return np.array([1.0, 50.0, 100.0])
 
 	if grid in {"default", "heat_capacity"}:
 		return base_grid
@@ -83,11 +83,12 @@ quantum_data_root_dir="/Volumes/Schrodinger/pcsa-backup/outputs-of-exeact-diagon
 #jmax_list=list(range(20, 41, 5))
 jmax_list=[60]
 #electric_field_list=[100, 400]
-electric_field_list=[400]
+electric_field_list=[100]
 unit_want="wavenumber"
 #unit_want="SI",
 
 all_results = {}
+
 #for mol in ["HF"]:
 for mol in ["HF", "HCl", "HBr", "HI"]:
 	thermo_dict = read_all_quantum_data_files_with_thermo(
@@ -105,7 +106,7 @@ for mol in ["HF", "HCl", "HBr", "HI"]:
 	)
 	all_results[mol] = thermo_dict
 
-filename = ("angular_probability_density_T1_T100_E400.png")
+filename = (f"angular_probability_density_T1K_and_T100K_E{electric_field_list[0]}kVcm.png")
 plot_angular_probability_density_temperature_comparison(
 	thermo_dict_by_molecule=all_results,
 	electric_field=electric_field_list[0],

@@ -733,7 +733,7 @@ def compute_thermo_vectorized(JM_list, eigenvalues, eigenvectors, temperature_li
 				basis=JM_list,
 				temperature=T,
 				probabilities=probabilities,
-				n_quad=11,
+				n_quad=101,
 			)
 		)
 
@@ -2456,24 +2456,35 @@ def plot_angular_probability_density_temperature_comparison(
 	# Create two-panel figure
 	# ========================================================
 
+	set_plot_style()
+
 	fig, axs = plt.subplots(
+		3,
 		1,
-		2,
-		figsize=(12, 5),
+		figsize=(6, 15),
 		sharex=True,
 		#sharey=True,
 		constrained_layout=True,
 	)
 
+
 	# ========================================================
-	# Line styles for molecules
+	# Color and line styles for molecules
 	# ========================================================
 
-	line_styles = [
-		"-",
-		"--",
-		"-.",
-		":",
+	# Colorblind-friendly palette (Okabe–Ito)
+	color_cycle = [
+		"#0072B2",  # Blue
+		"#D55E00",  # Vermillion
+		"#009E73",  # Bluish green
+		"#CC79A7",  # Reddish purple
+	]
+
+	line_styles = [   
+		(0, ()),		   # solid
+		(0, (5, 1)),	   # densely dashed
+		(0, (3, 1, 1, 1)), # densely dashdotted
+		(0, (1, 1)),	   # densely dotted
 	]
 
 	# ========================================================
@@ -2569,87 +2580,66 @@ def plot_angular_probability_density_temperature_comparison(
 			ax.plot(
 				quadrature_points,
 				P_x,
+				color="black",
 				linestyle=(line_styles[ mol_idx % len(line_styles)]),
-				linewidth=1.8,
 				label=molecule,
 			)
 
-		# ====================================================
-		# Panel label and title
-		# ====================================================
-
-		panel_label = ("(a)" if panel_idx == 0 else "(b)")
-
-		ax.set_title( rf"{panel_label} " rf"$T={T_key:g}\,\mathrm{{K}}$", fontsize=14,)
+		# Electric field annotation
+		ax.text(
+			0.50,
+			0.90,
+			fr"$T={T_key:g}\,\mathrm{{K}}; \, E = {electric_field:.0f}\,\mathrm{{kV/cm}}$",
+			transform=ax.transAxes,
+			ha="center",
+			va="center",
+			bbox=dict(
+				boxstyle="round",
+				facecolor="white",
+				edgecolor="black",
+			),
+		)
 
 		# ====================================================
 		# x-axis
 		# ====================================================
-
-		ax.set_xlabel( r"$x=\cos\theta$", fontsize=13,)
 		ax.set_xlim( -1.0, 1.0,)
+		#ax.set_xlabel( r"$x=\cos\theta$")
 
 		# ====================================================
 		# y-axis
 		# ====================================================
-
-		#if panel_idx == 0:
-
-		ax.set_ylabel( r"$P(x)$", fontsize=13,)
-
-		# ====================================================
-		# Ticks
-		# ====================================================
-
-		ax.minorticks_on()
-
-		ax.tick_params( axis="both", which="major", labelsize=11,)
+		ax.set_ylabel( r"$P(x)$")
 
 		# ====================================================
 		# Grid
 		# ====================================================
+		ax.grid(True, which="major", alpha=0.25,)
 
-		ax.grid( True, which="major", alpha=0.25,)
+	axs[-1].set_xlabel(r"$x=\cos\theta$")
+	# ====================================================
+	# Ticks
+	# ====================================================
+	for ax in axs:
+		ax.margins(x=0.02)
+		ax.minorticks_on()
+
+	# ====================================================
+	# Panel label and title
+	# ====================================================
+	add_panel_labels(axs)
 
 	# ========================================================
 	# Common legend
 	# ========================================================
-
-	handles, labels = axs[
-		0
-	].get_legend_handles_labels()
-
-	fig.legend(
-		handles,
-		labels,
-		loc="upper center",
-		ncol=n_molecules,
-		frameon=False,
-		fontsize=11,
-		bbox_to_anchor=(0.5, 1.03),
-	)
-
-	# ========================================================
-	# Overall title
-	# ========================================================
-
-	fig.suptitle(
-		rf"Angular probability density "
-		rf"at $E={electric_field:g}\,\mathrm{{kV/cm}}$",
-		fontsize=15,
-	)
+	handles, labels = axs[0].get_legend_handles_labels()
+	fig.legend( handles, labels, loc="upper center", ncol=n_molecules, frameon=True, bbox_to_anchor=(0.5, 1.04),)
 
 	# ========================================================
 	# Save figure
 	# ========================================================
+	fig.savefig(out_path, dpi=300, bbox_inches="tight",)
 
-	fig.savefig(
-		out_path,
-		dpi=300,
-		bbox_inches="tight",
-	)
-
-	print(
-		f"\nFigure saved to:\n"
-		f"{out_path}\n"
-	)
+	print("=" * 80)
+	print(f"\n[ ] Figure saved to:\n" f"{out_path}\n")
+	print("=" * 80)
