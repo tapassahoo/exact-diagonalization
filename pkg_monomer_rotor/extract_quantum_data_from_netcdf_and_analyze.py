@@ -83,7 +83,7 @@ quantum_data_root_dir="/Volumes/Schrodinger/pcsa-backup/outputs-of-exeact-diagon
 #jmax_list=list(range(20, 41, 5))
 jmax_list=[60]
 #electric_field_list=[100, 400]
-electric_field_list=[100]
+electric_field_list=[400]
 unit_want="wavenumber"
 #unit_want="SI",
 

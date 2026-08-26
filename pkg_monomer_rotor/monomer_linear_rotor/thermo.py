@@ -2609,14 +2609,14 @@ def plot_angular_probability_density_temperature_comparison(
 		# ====================================================
 		# y-axis
 		# ====================================================
-		ax.set_ylabel( r"$P(x)$")
+		ax.set_ylabel( r"$P(u)$")
 
 		# ====================================================
 		# Grid
 		# ====================================================
 		ax.grid(True, which="major", alpha=0.25,)
 
-	axs[-1].set_xlabel(r"$x=\cos\theta$")
+	axs[-1].set_xlabel(r"$u=\cos\theta$")
 	# ====================================================
 	# Ticks
 	# ====================================================
@@ -2633,7 +2633,7 @@ def plot_angular_probability_density_temperature_comparison(
 	# Common legend
 	# ========================================================
 	handles, labels = axs[0].get_legend_handles_labels()
-	fig.legend( handles, labels, loc="upper center", ncol=n_molecules, frameon=True, bbox_to_anchor=(0.5, 1.04),)
+	fig.legend( handles, labels, loc="upper center", ncol=n_molecules, frameon=False, bbox_to_anchor=(0.5, 1.04),)
 
 	# ========================================================
 	# Save figure
