@@ -1035,7 +1035,6 @@ def read_all_quantum_data_files_with_thermo(
 					if not np.allclose(norms, 1.0, atol=1e-6):
 						raise ValueError("Eigenvectors are not orthonormal.")
 
-
 				thermo_data = compute_thermo_vectorized(
 					JM_list,
 					eigenvalues=eigenvalues,
@@ -1159,6 +1158,7 @@ def compute_cos_theta_vectorized(evals, evecs, i_idx, j_idx, A, T_list):
 	return T_array, (2.0 / Z) * total
 
 
+
 def plot_dipole_panel(
 	ax,
 	E,
@@ -1166,23 +1166,52 @@ def plot_dipole_panel(
 	get_temperature_list,
 	styles,
 ):
-	"""Plot the thermal dipole orientation for a single electric field."""
+	"""Plot thermal dipole orientation for a single electric field."""
 
-	temperature_list = get_temperature_list(dipole_orientation=True,)
+	temperature_list = get_temperature_list
+
+	# Normalize temperature list
+	if (
+		len(temperature_list) == 1
+		and isinstance(temperature_list[0], (list, tuple, np.ndarray))
+	):
+		temperature_list = temperature_list[0]
+
+	temperature_list = np.asarray(temperature_list, dtype=float)
+
 	for molecule, thermo_dict in thermo_dict_by_molecule.items():
-
-		if ( len(temperature_list) == 1 and isinstance(temperature_list[0], (list, tuple))):
-			temperature_list = temperature_list[0]
 
 		for (jmax, Ef), thermo_data in thermo_dict.items():
 
-			if Ef != E:
+			if not np.isclose(Ef, E, atol=1e-10, rtol=0):
 				continue
 
-			dipole = [
-				thermo_data[T]["dipole_orientation"]
-				for T in temperature_list
-			]
+			# Available temperature keys
+			available_T = np.asarray(
+				list(thermo_data.keys()), dtype=float
+			)
+
+			dipole = []
+
+			for T in temperature_list:
+
+				idx = np.argmin(np.abs(available_T - T))
+
+				if not np.isclose(
+					available_T[idx], T, atol=1e-10, rtol=0
+				):
+					raise KeyError(
+						f"{molecule}: Temperature {T} K "
+						f"not found for E={E}, jmax={jmax}. "
+						f"Nearest available temperature: "
+						f"{available_T[idx]} K"
+					)
+
+				matched_T = list(thermo_data.keys())[idx]
+
+				dipole.append(
+					thermo_data[matched_T]["dipole_orientation"]
+				)
 
 			ax.plot(
 				temperature_list,
@@ -1207,14 +1236,64 @@ def plot_dipole_panel(
 		),
 	)
 
-	# Minor ticks
-	#ax.minorticks_on()
-	#ax.xaxis.set_minor_locator(AutoMinorLocator())
-	#ax.yaxis.set_minor_locator(AutoMinorLocator())
 
-	# Slightly thicker border than the default
-	#for spine in ax.spines.values():
-	#	spine.set_linewidth(1.5)
+if False:
+	def plot_dipole_panel(
+		ax,
+		E,
+		thermo_dict_by_molecule,
+		get_temperature_list,
+		styles,
+	):
+		"""Plot the thermal dipole orientation for a single electric field."""
+
+		temperature_list = get_temperature_list
+		for molecule, thermo_dict in thermo_dict_by_molecule.items():
+
+			if ( len(temperature_list) == 1 and isinstance(temperature_list[0], (list, tuple))):
+				temperature_list = temperature_list[0]
+
+			for (jmax, Ef), thermo_data in thermo_dict.items():
+
+				if Ef != E:
+					continue
+
+				dipole = [
+					thermo_data[T]["dipole_orientation"]
+					for T in temperature_list
+				]
+
+				ax.plot(
+					temperature_list,
+					dipole,
+					color="black",
+					linestyle=styles[molecule]["linestyle"],
+					label=molecule,
+				)
+
+		# Electric field annotation
+		ax.text(
+			0.50,
+			0.90,
+			fr"$E = {E:.0f}\,\mathrm{{kV/cm}}$",
+			transform=ax.transAxes,
+			ha="center",
+			va="center",
+			bbox=dict(
+				boxstyle="round",
+				facecolor="white",
+				edgecolor="black",
+			),
+		)
+
+		# Minor ticks
+		#ax.minorticks_on()
+		#ax.xaxis.set_minor_locator(AutoMinorLocator())
+		#ax.yaxis.set_minor_locator(AutoMinorLocator())
+
+		# Slightly thicker border than the default
+		#for spine in ax.spines.values():
+		#	spine.set_linewidth(1.5)
 
 
 def add_panel_labels(axes):
@@ -1338,30 +1417,38 @@ def plot_dipole_orientation_comparison(
 	return fig, axes
 
 
-def get_ground_state_dipole_orientation(thermo_dict_by_molecule, get_temperature_list):
+def get_ground_state_dipole_orientation(thermo_dict_by_molecule, temperature_list):
+	"""
+	Calculate the thermal average dipole orientation <cos(theta)>
+	at a fixed temperature of 1.0 K for different molecules and
+	external electric field strengths.
+
+	Compare the numerical results with the analytical weak-field
+	approximation and report the absolute deviation.
+	"""
+
 	output = []
 
-	temperature_list = get_temperature_list(dipole_orientation=True)
+	temperature = temperature_list[0]  # Fixed temperature in Kelvin
+
 	for molecule, thermo_dict in thermo_dict_by_molecule.items():
 
-		if len(temperature_list) == 1 and isinstance(temperature_list[0], (list, tuple)):
-			temperature_list = temperature_list[0]
-
-		T_min = min(temperature_list)
-
-		output.append(f"\nMolecule: {molecule} (using T = {T_min} K)")
+		output.append(
+			f"\nMolecule: {molecule} (using T = {temperature:.1f} K)"
+		)
 
 		B_const = MOLECULE_DATA[molecule]["B_const"]
 		dipole_moment = MOLECULE_DATA[molecule]["dipole_moment"]
 
 		for (jmax, E), thermo_data in thermo_dict.items():
 
-			if T_min not in thermo_data:
+			if temperature not in thermo_data:
 				raise KeyError(
-					f"T={T_min} missing for {molecule}, jmax={jmax}, E={E}"
+					f"T={temperature} missing for {molecule}, "
+					f"jmax={jmax}, E={E}"
 				)
 
-			val_num = thermo_data[T_min]["dipole_orientation"]
+			val_num = thermo_data[temperature]["dipole_orientation"]
 
 			potential_strength = convert_dipole_field_energy_to_cm_inv(
 				dipole_moment, E
@@ -1370,8 +1457,10 @@ def get_ground_state_dipole_orientation(thermo_dict_by_molecule, get_temperature
 			x = potential_strength / B_const
 
 			val_ana_norm = (x / 3.0) * (1.0 - x**2 / 12.0)
+
 			error_norm = abs(val_num - val_ana_norm)
-			Z = thermo_data[T_min]["partition_function"]
+
+			Z = thermo_data[temperature]["partition_function"]
 
 			output.append(
 				f"{molecule:4s}  "
@@ -1384,9 +1473,7 @@ def get_ground_state_dipole_orientation(thermo_dict_by_molecule, get_temperature
 				f"Δ={error_norm:.2e}"
 			)
 
-	# Executed once after ALL molecules have been processed
 	print("\n".join(output))
-
 
 # ============================================================
 # SPHERICAL-HARMONIC NORMALIZATION
@@ -2390,8 +2477,7 @@ def plot_angular_probability_density_comparison(
 def plot_angular_probability_density_temperature_comparison(
 	thermo_dict_by_molecule,
 	electric_field,
-	get_temperature_list,
-	temperatures=(1.0, 100.0),
+	temperature_list,
 	out_path=None,
 ):
 	r"""
@@ -2439,7 +2525,7 @@ def plot_angular_probability_density_temperature_comparison(
 	# Obtain available temperature grid
 	# ========================================================
 
-	available_temperatures = get_temperature_list("angular_distribution")
+	available_temperatures = temperature_list
 	available_temperature_keys = {round(float(T), 1) for T in available_temperatures}
 
 	# ========================================================
@@ -2638,7 +2724,7 @@ def plot_angular_probability_density_temperature_comparison(
 	# ========================================================
 	# Save figure
 	# ========================================================
-	fig.savefig(out_path, dpi=300, bbox_inches="tight",)
+	fig.savefig(out_path, dpi=200, bbox_inches="tight",)
 
 	print("=" * 80)
 	print(f"\n[ ] Figure saved to:\n" f"{out_path}\n")

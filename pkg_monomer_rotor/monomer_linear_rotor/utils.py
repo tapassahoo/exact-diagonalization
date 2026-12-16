@@ -279,7 +279,7 @@ def set_plot_style():
 
 		# ---------- Figure ----------
 		"figure.dpi": 120,
-		"savefig.dpi": 600,
+		"savefig.dpi": 300,
 		"savefig.bbox": "tight",
 
 		# ---------- Axes ----------
